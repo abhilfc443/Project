@@ -1,8 +1,8 @@
-# FinSight delivery notes
+# FinSight walkthrough
 
-The referenced Windows repository was unavailable to the cloud environment. This is an independent implementation in the previously empty Project repository. No Windows files, existing accounts or financial history were imported.
+Choose **Explore demo** to try the following scenarios with fictional transactions. The sample workspace starts fresh each time. It contains no imported accounts or personal financial history.
 
-## What to demonstrate
+## Five things to try
 
 1. Open the sample workspace. Check a month's income and expenses, then inspect its large categories.
 2. Add an expense and issue a partial expense refund. Explain why the refund reduces spending.
@@ -17,6 +17,6 @@ The referenced Windows repository was unavailable to the cloud environment. This
 - Why derive advice? The user can reproduce the numbers, and deleting a transaction invalidates the old explanation immediately.
 - What remains? Real browser and device review, a live Atlas integration test, a backup and recovery drill, account recovery for the Express edition, and independent security review before broader use. The automated workflows use a simulated DOM and a test bucket.
 
-## Resume wording
+## Project summary
 
 Built a TypeScript personal finance platform with validated CSV imports, versioned ledger persistence, interactive budget and cash-flow reports, and rule-based recurring expense detection. Tested financial edge cases, authorization and concurrent edits.

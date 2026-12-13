@@ -1,22 +1,35 @@
-# FinSight
+# ![FinSight · Personal finance](.github/finsight.svg)
 
-A personal finance workspace built with React, TypeScript and an integer-based ledger. Explore income, expense patterns and savings without connecting a bank account.
+[**All projects**](https://github.com/abhilfc443/Projects/blob/main/PORTFOLIO.md)  /  **FinSight** · [RoleLens](https://github.com/abhilfc443/Projects) · [CampusConnect](https://github.com/abhilfc443/CampusConnect)
 
-[Open the private app](https://finsight-443.resolutepumpkin8.chatgpt.site) · [Download source ZIP](https://codeload.github.com/abhilfc443/Project/zip/refs/heads/main)
+**FinSight** tracks spending, bills and savings goals without connecting a bank account. Use the planner to see how a spending change would affect three months of cash flow.
+
+[Quick start](#quick-start) · [Product tour](#product-tour) · [Architecture](#architecture) · [Download ZIP](https://codeload.github.com/abhilfc443/Project/zip/refs/heads/main)
+
+## Quick start
+
+Use Node.js 24 and npm. Run these commands from the repository root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL that Vite prints and choose **Explore demo**. Six months of sample data load in memory. The demo runs without a database or an account. Exiting discards your edits.
+
+**Try it** — Open **Planner**, adjust spending, then check how the three-month estimate changes. The calculation uses average income from the previous three months and requires activity in each month.
 
 ## Product tour
 
-Choose **Explore demo** to load six months of labeled sample data in memory. Open **Transactions** to filter or import entries. Under **Budgets**, compare a category limit with last month. Add a savings goal and record a contribution. **Analytics** provides date filters, category totals, interactive cash-flow bars, a printable statement and explainable spending signals. Exit the demo to discard its changes.
+| Workspace | What you can do |
+| --- | --- |
+| Transactions | Filter entries, record a refund and review suggested categories. |
+| Budgets and goals | Compare monthly limits with spending and record contributions toward a goal. Contributions earmark money without changing the ledger balance. |
+| Analytics | Filter by date, inspect category totals and cash flow, trace spending alerts to the underlying numbers and print a statement. |
+| Planner | Review recurring charges, schedule bills and mark expenses as recorded. FinSight never initiates payments. |
+| Files | Download a CSV template, preview rows and check duplicates before import. Export or restore a full JSON backup. |
 
-The hosted edition is private. It uses ChatGPT identity and an account-scoped R2 object with version checks. The alternate Express edition supports email registration, scrypt password hashing, a signed session cookie and MongoDB. These editions have independent storage and identities.
-
-### Planner
-
-Review possible recurring charges, add monthly bills, check due dates and mark expenses as recorded. FinSight never initiates payments. Adjust the spending slider to see how a change would affect three months of cash flow at the prior three months’ average income. The estimate needs recorded activity in each of those months.
-
-### Files
-
-Download a CSV template, preview imported rows and review potential duplicates before committing. Download a full JSON backup to keep goals, schedules, categories, budgets and notes together. Backups are unencrypted financial records. Keep them private and outside this repository. Restoring requires explicit confirmation and replaces the current workspace.
+**Keep backups private.** JSON files contain unencrypted financial records, including notes and schedules. Keep them outside this repository. Restoring a backup requires confirmation and replaces the current workspace.
 
 ## Architecture
 
@@ -32,15 +45,23 @@ flowchart LR
   S --> E
 ```
 
-| Directory | Responsibility |
+| Source | Responsibility |
 | --- | --- |
-| apps/web | React Router navigation, React Hook Form, Radix dialogs, Tailwind, custom charts and CSV |
-| apps/api | Express server, Mongoose store, security middleware, Worker adapter |
-| packages/shared | Money parsing, validated records, summaries and insight rules |
-| tests | Node tests, Supertest and production bundle workflows in jsdom |
+| [Web app](apps/web/src) | React Router, React Hook Form, Radix dialogs, Tailwind CSS, charts and CSV import |
+| [API](apps/api/src) | Express, Mongoose, authentication, security middleware and the hosted Worker |
+| [Shared rules](packages/shared) | Integer amounts in minor currency units, record validation, summaries and planning calculations |
+| [Tests](tests) | Finance rules, API requests with Supertest and browser workflows in jsdom |
 
-## Development
+The [private hosted workspace](https://finsight-443.resolutepumpkin8.chatgpt.site) uses ChatGPT identity and a versioned R2 object per account. The standalone Express server uses email registration, scrypt password hashing, a signed session cookie and MongoDB. Each edition has its own users and data.
 
-Node 24 with npm. From the repository root, run `npm ci` and `npm run verify` for type checks, lint, tests, builds and UI workflows. For standalone development, provide MONGODB_URI and a random JWT_SECRET of at least 40 characters to the API process. WEB_ORIGIN defaults to http://localhost:5173 and PORT defaults to 3030. Start `npm run api` and `npm run dev` in separate processes. The Vite proxy keeps API calls same-origin. The demo does not need MongoDB. Never commit credentials.
+## Standalone server
 
-[API and data model](docs/architecture.md) · [Verification and interview guide](docs/portfolio.md)
+Set `MONGODB_URI` and a randomly generated `JWT_SECRET` of at least 40 characters in the API process environment. Keep credentials out of Git. The defaults are `WEB_ORIGIN=http://localhost:5173` and `PORT=3030`.
+
+Run `npm run api` alongside `npm run dev` in separate terminals. Vite proxies API calls to the server.
+
+## Verification
+
+Run `npm run verify` for type checks, linting, tests, production builds and interface workflows.
+
+[API and data model](docs/architecture.md) · [Walkthrough and engineering notes](docs/portfolio.md)
