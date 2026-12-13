@@ -1,3 +1,7 @@
+import { Files } from "./Files";
+import { FolderOpen } from "lucide-react";
+import { Planner } from "./Planner";
+import { CalendarClock } from "lucide-react";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -54,6 +58,8 @@ const pages = [
   ["Budgets", Wallet],
   ["Goals", Target],
   ["Analytics", ChartNoAxesCombined],
+  ["Planner", CalendarClock],
+  ["Files", FolderOpen],
   ["Settings", Settings2],
 ] as const;
 function Logo() {
@@ -387,7 +393,9 @@ function App() {
             <h1>{page === "Goals" ? "Savings goals" : page}</h1>
           </div>
           <div className="tools">
-            {["Dashboard", "Budgets", "Analytics"].includes(page) && (
+            {["Dashboard", "Budgets", "Analytics", "Planner"].includes(
+              page,
+            ) && (
               <label className="picker">
                 <CalendarDays />
                 {monthName(month)}
@@ -420,6 +428,10 @@ function App() {
           <Transactions c={c} />
         ) : page === "Analytics" ? (
           <Analytics key={month} c={c} />
+        ) : page === "Files" ? (
+          <Files c={c} />
+        ) : page === "Planner" ? (
+          <Planner c={c} />
         ) : page === "Settings" ? (
           <Settings c={c} mode={mode} />
         ) : (

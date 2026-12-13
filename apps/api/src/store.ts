@@ -28,6 +28,7 @@ const entry = new Schema(
     category: String,
     kind: { type: String, enum: ["income", "expense", "refund", "reversal"] },
     note: String,
+    billId: String,
     date: String,
   },
   options,
@@ -57,6 +58,18 @@ const user = new Schema(
       entries: [entry],
       budgets: [budget],
       goals: [goal],
+      bills: [
+        new Schema(
+          {
+            ...base,
+            amount: money,
+            category: String,
+            start: String,
+            paused: Boolean,
+          },
+          options,
+        ),
+      ],
     },
   },
   { timestamps: true },

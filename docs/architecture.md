@@ -7,6 +7,8 @@ erDiagram
  LEDGER ||--o{ TRANSACTION : records
  CATEGORY ||--o{ TRANSACTION : classifies
  CATEGORY ||--o{ BUDGET : limits
+ LEDGER ||--o{ BILL : schedules
+ BILL o|--o{ TRANSACTION : links
  LEDGER ||--o{ GOAL : tracks
  GOAL ||--o{ CONTRIBUTION : receives
 ```
@@ -32,6 +34,15 @@ Validation failures use 400, authentication 401, rejected origins 403, conflicts
 
 Amounts are positive integer minor units. Direction is encoded by transaction kind. Net income subtracts income reversals. Net expenses subtract refunds. Ledger balance includes all recorded entries. Monthly net savings use only that month. A nonpositive income produces an undefined savings rate. Goal contributions are earmarks and never enter cash flow. Refunds are recognized on the recorded refund date. The category ring shows positive net spending only. Bars show magnitudes with signed values on selection.
 
-Dates are ISO calendar strings and ranges are inclusive. The UI chooses the local calendar month. Currency starts in INR and can be changed before financial records exist. There is no FX conversion. CSV imports validate the whole batch and do not deduplicate transactions. Export escapes spreadsheet formulas.
+Dates are ISO calendar strings and ranges are inclusive. The UI chooses the local calendar month. Currency starts in INR and can be changed before financial records exist. There is no FX conversion. CSV imports validate the whole batch and exclude possible duplicates by default using date, type, amount, description, category and note. Export escapes spreadsheet formulas.
 
-A possible subscription requires the same expense name and prices within 10% of the selected charge for two prior months. A high charge exceeds twice the prior three-month category transaction average with at least three observations. Budget suggestions use the mean of three positive monthly totals. Alerts start at 80%. These comparisons are descriptive and do not predict returns.
+A possible subscription requires the same expense name and category with prices within 10% of the selected charge for two prior months. A high charge exceeds twice the prior three-month category transaction average with at least three observations. Budget suggestions use the mean of three positive monthly totals. Alerts start at 80%. These comparisons are descriptive and do not predict returns.
+
+
+## Planning and portability
+
+The schema defaults missing bill lists to an empty array for earlier ledgers. A bill is a monthly reminder with a first due date. Day 31 clamps to the last day of shorter months. Changes apply across the calendar. Removing a schedule detaches linked expenses without deleting them. Only one explicit expense per bill and month is allowed. Matching unlinked expenses are recognized by name, category and amount. Review possible matches before recording expenses.
+
+The dashboard reservation view subtracts all goal contributions and outstanding bills in the selected month from the all-time ledger balance. It is a planning figure. The outlook uses the prior three complete calendar months, averages net income and spending separately in minor units, and rounds once per monthly component. It leaves the current month out and avoids adding recurring expenses twice.
+
+CSV files are limited to 2 MB. Use JSON backups for lossless transfer. A valid backup contains the finsight-v1 format marker and a ledger matching the shared Zod schema. Restoring uses the regular authenticated version-checked update.

@@ -1,3 +1,6 @@
+import { Csv } from "./Files";
+import { paid } from "../../../packages/shared/planning";
+import { BudgetCopy } from "./Planner";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -8,15 +11,12 @@ import {
   Pencil,
   Trash2,
   Plus,
-  Download,
-  Upload,
   Printer,
   ReceiptText,
   Target,
 } from "lucide-react";
-import Papa from "papaparse";
+
 import {
-  cents,
   between,
   monthly,
   totals,
@@ -24,12 +24,11 @@ import {
   status,
   sum,
   shift,
-  sideOf,
   currencies,
   type Entry,
   type Ledger,
 } from "../../../packages/shared/index";
-import { monthName, today, uid, type Context } from "./utils";
+import { monthName, type Context } from "./utils";
 import { Flow, Breakdown, Insights } from "./Charts";
 function Actions({ c, id, type }: { c: Context; id: string; type: string }) {
   return (
@@ -170,9 +169,45 @@ function latest(entries: Entry[]) {
 }
 export function Dashboard({ c }: { c: Context }) {
   const rows = monthly(c.d, c.m);
+  const pending = c.d.bills.filter(
+    (b) => !b.paused && b.start.slice(0, 7) <= c.m && !paid(c.d, b, c.m),
+  );
+  const earmarked = c.d.goals.reduce((a, g) => a + sum(g.contributions), 0);
+  const available = totals(c.d.entries).net - earmarked - sum(pending);
   return (
     <>
       <Cards c={c} rows={rows} />
+      {(pending.length > 0 || earmarked > 0) && (
+        <article className="funds">
+          <div>
+            <small>After reservations</small>
+            <h2>{c.money(available)}</h2>
+          </div>
+          <div>
+            <small>
+              Ledger balance less {c.money(earmarked)} earmarked for goals and{" "}
+              {c.money(sum(pending))} in unpaid bills for {monthName(c.m)}.
+            </small>
+          </div>
+          <Link to="/planner">View planner</Link>
+        </article>
+      )}
+      {!c.d.entries.length && (
+        <article className="tips">
+          <h2>Start your ledger</h2>
+          <p>
+            Record your first transaction, import a CSV file or restore a
+            FinSight backup. Choose your currency in Settings before adding
+            amounts.
+          </p>
+          <div className="tools">
+            <Link className="secondary" to="/files">
+              Open files
+            </Link>
+            <Link to="/settings">Choose currency</Link>
+          </div>
+        </article>
+      )}
       <div className="split">
         <Flow c={c} />
         <Breakdown rows={rows} c={c} />
@@ -236,6 +271,7 @@ export function Plans({
           </button>
         </div>
       )}
+      {!compact && !goals && <BudgetCopy c={c} />}
       {!list.length && <Empty text={"No " + type + "s yet."} />}
       <div className={compact ? "mini" : "plans"}>
         {list.slice(0, compact ? 3 : undefined).map((x) => {
@@ -392,8 +428,7 @@ export function Transactions({ c }: { c: Context }) {
     [category, cat] = useState(""),
     [kind, setKind] = useState(""),
     [[from, to], set] = useState(["", ""]),
-    [page, paginate] = useState(0),
-    [error, err] = useState("");
+    [page, paginate] = useState(0);
   const rows = latest(
     between(d.entries, from, to || "9999-12-31").filter(
       (e) =>
@@ -404,94 +439,10 @@ export function Transactions({ c }: { c: Context }) {
   );
   const last = Math.max(0, Math.ceil(rows.length / 10) - 1),
     index = Math.min(page, last);
-  function download() {
-    const csv = Papa.unparse(
-      rows.map((e) => ({
-        date: e.date,
-        kind: e.kind,
-        description: e.name,
-        category: d.categories.find((x) => x.id === e.category)?.name,
-        amount: (e.amount / 100).toFixed(2),
-        note: e.note,
-        currency: d.currency,
-      })),
-      { escapeFormulae: true },
-    );
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "finsight.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
-  async function upload(file: File) {
-    try {
-      if (file.size > 2000000) throw Error("Choose a CSV smaller than 2 MB.");
-      const parsed = Papa.parse<Record<string, string>>(await file.text(), {
-        header: true,
-        skipEmptyLines: "greedy",
-      });
-      if (parsed.errors.length || !parsed.data.length)
-        throw Error("Check CSV headers and rows.");
-      const entries = parsed.data.map((r, i) => {
-        const kind = r.kind as Entry["kind"];
-        const category = d.categories.find(
-          (x) => x.name === r.category && sideOf(kind) === x.side,
-        );
-        if (
-          !category ||
-          (r.currency && r.currency !== d.currency) ||
-          r.date > today()
-        )
-          throw Error("Check category, date and currency at row " + (i + 2));
-        return {
-          id: uid(),
-          name: r.description,
-          category: category.id,
-          date: r.date,
-          amount: cents(r.amount || ""),
-          kind,
-          note: r.note || "",
-        };
-      });
-      if (
-        confirm(
-          "Add " + entries.length + " rows? Duplicate records are not removed.",
-        )
-      )
-        await c.save({ ...d, entries: [...entries, ...d.entries] });
-      err("");
-    } catch (e) {
-      err((e as Error).message);
-    }
-  }
   return (
     <article>
-      <div className="line">
-        <h2>All transactions</h2>
-        <div className="tools">
-          <label className="secondary">
-            <Upload />
-            Import CSV
-            <input
-              hidden
-              type="file"
-              accept=".csv"
-              onChange={(e) => {
-                if (e.target.files?.[0]) upload(e.target.files[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <button
-            disabled={!rows.length}
-            className="secondary"
-            onClick={download}
-          >
-            <Download />
-            Export
-          </button>
-        </div>
-      </div>
+      <h2>All transactions</h2>
+      <Csv c={c} rows={rows} />
       <details>
         <summary>CSV format</summary>
         <p>date,kind,description,category,amount,note,currency</p>
@@ -500,7 +451,6 @@ export function Transactions({ c }: { c: Context }) {
           category name and positive amounts in {d.currency}.
         </p>
       </details>
-      {error && <p role="alert">{error}</p>}
       <div className="filters" onChange={() => paginate(0)}>
         <label>
           Search

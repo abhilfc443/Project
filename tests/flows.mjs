@@ -65,7 +65,7 @@ for (const key of [
 ])
   globalThis[key] = w[key];
 globalThis.fetch = (path, opts) => request("b", path, opts);
-const wait = () => new Promise((r) => setTimeout(r, 100));
+const wait = () => new Promise((r) => setTimeout(r, 240));
 await import(
   "../apps/web/dist" + document.querySelector("script").getAttribute("src")
 );
@@ -107,6 +107,16 @@ has("Possible subscription");
 await click("Settings");
 has("Categories");
 assert.equal((await read("b")).data.entries.length, 0);
+await click("Planner");
+has("Three-month net");
+await click("Track monthly");
+has("Recorded");
+await click("Pause");
+has("Paused");
+await click("Resume");
+await click("Files");
+has("Download backup");
+has("Download source ZIP");
 await click("Exit demo");
 await click("Get started");
 has("No transactions");
@@ -145,5 +155,55 @@ await wait();
 await click("Delete");
 assert.equal((await read("b")).data.entries.length, 0);
 assert.equal((await read("a")).data.goals.length, 0);
+await click("Planner");
+await click("New bill");
+fill("name", "Music");
+fill("value", "5.50");
+fill("category", "c9");
+await click("Save bill");
+has("Record expense");
+globalThis.confirm = () => true;
+await click("Record expense");
+has("Recorded");
+assert.equal((await read("b")).data.entries.length, 1);
+await click("Files");
+const picker = document.querySelector('input[aria-label="Import CSV file"]');
+const file = {
+  size: 100,
+  text: async () =>
+    "date,kind,description,category,amount,note,currency\n2024-01-01,expense,Uber,,12.50,,INR",
+};
+Object.defineProperty(picker, "files", { value: [file] });
+picker.dispatchEvent(new w.Event("change", { bubbles: true }));
+await wait();
+has("Review before importing");
+await click("Import 1 record");
+assert.equal((await read("b")).data.entries.length, 2);
+picker.dispatchEvent(new w.Event("change", { bubbles: true }));
+await wait();
+has("1 possible duplicates");
+assert.equal((await read("b")).data.entries.length, 2);
+const snapshot = (await read("b")).data;
+const restoreInput = document.querySelector(
+  'input[aria-label="Restore backup file"]',
+);
+const restoreFile = {
+  size: 100,
+  text: async () =>
+    JSON.stringify({
+      format: "finsight-v1",
+      ledger: { ...snapshot, name: "Verified restore" },
+    }),
+};
+Object.defineProperty(restoreInput, "files", { value: [restoreFile] });
+restoreInput.dispatchEvent(new w.Event("change", { bubbles: true }));
+await wait();
+const restoreButton = document.querySelector("button.danger");
+assert.equal(restoreButton.disabled, true);
+restoreButton.closest("article").querySelector("input").click();
+await wait();
+await click("Replace workspace");
+assert.equal((await read("b")).data.name, "Verified restore");
+assert.equal((await read("a")).data.entries.length, 0);
 console.log("Production bundle and simulated Worker workflows passed");
 process.exit(0);

@@ -1,3 +1,5 @@
+import { autoCategory } from "../../../packages/shared/planning";
+import { useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { X } from "lucide-react";
@@ -9,10 +11,17 @@ import {
   type Category,
   type Goal,
   type Budget,
+  type Bill,
 } from "../../../packages/shared/index";
 import { uid, today, type Context } from "./utils";
 export type Kind =
-  "transaction" | "budget" | "goal" | "category" | "contribution" | "remove";
+  | "transaction"
+  | "bill"
+  | "budget"
+  | "goal"
+  | "category"
+  | "contribution"
+  | "remove";
 export function Edit({
   c,
   type,
@@ -25,6 +34,7 @@ export function Edit({
   close: () => void;
 }) {
   const { d } = c;
+  const bill = d.bills.find((x) => x.id === id);
   const tx = d.entries.find((x) => x.id === id),
     b = d.budgets.find((x) => x.id === id),
     g = d.goals.find((x) => x.id === id),
@@ -33,6 +43,7 @@ export function Edit({
     add = type === "contribution";
   const {
     register,
+    setValue,
     watch,
     handleSubmit,
     setError,
@@ -40,26 +51,48 @@ export function Edit({
   } = useForm<Record<string, string>>({
     defaultValues: {
       kind: tx?.kind || "expense",
-      name: (tx || g || cat)?.name || "",
+      name: (tx || g || cat || bill)?.name || "",
       note: tx?.note || "",
-      value: add ? "" : id ? String(((tx || g || b)?.amount ?? 0) / 100) : "",
+      value: add
+        ? ""
+        : id
+          ? String(((tx || g || b || bill)?.amount ?? 0) / 100)
+          : "",
       side: cat?.side || "expense",
-      category: tx?.category || b?.category || "",
+      category: tx?.category || b?.category || bill?.category || "",
       date: add
         ? today()
-        : tx?.date || g?.date || (type === "goal" ? "" : today()),
+        : tx?.date ||
+          g?.date ||
+          bill?.start ||
+          (type === "goal" ? "" : today()),
       month: b?.month || c.m,
     },
   });
   const kind = watch("kind") as Entry["kind"];
+  const description = watch("name");
+  const suggestion = autoCategory(d, description, kind);
+  const selected = watch("category");
+  useEffect(() => {
+    if (type !== "transaction") return;
+    const valid = d.categories.some(
+      (x) => x.id === selected && x.side === sideOf(kind),
+    );
+    if (!valid && selected) setValue("category", "");
+  }, [kind, selected, d, type, setValue]);
   const choices = d.categories.filter(
-    (x) => x.side === (type === "budget" ? "expense" : sideOf(kind)),
+    (x) =>
+      x.side ===
+      (type === "budget" || type === "bill" ? "expense" : sideOf(kind)),
   );
   async function submit(v: Record<string, string>) {
     try {
       const next = structuredClone(d);
       if (del) {
-        next.entries = next.entries.filter((x) => x.id !== id);
+        next.bills = next.bills.filter((x) => x.id !== id);
+        next.entries = next.entries
+          .filter((x) => x.id !== id)
+          .map((x) => (x.billId === id ? { ...x, billId: undefined } : x));
         next.budgets = next.budgets.filter((x) => x.id !== id);
         next.goals = next.goals.filter((x) => x.id !== id);
         next.categories = next.categories.filter((x) => x.id !== id);
@@ -70,10 +103,19 @@ export function Edit({
           item,
           ...xs.filter((x) => x.id !== item.id),
         ];
+        if (type === "bill")
+          next.bills = put<Bill>(next.bills, {
+            ...record,
+            category: v.category,
+            amount,
+            start: v.date,
+            paused: bill?.paused ?? false,
+          });
         if (type === "transaction")
           next.entries = put<Entry>(next.entries, {
             ...record,
             kind,
+            billId: kind === "expense" ? tx?.billId : undefined,
             date: v.date,
             note: v.note,
             category: v.category,
@@ -176,7 +218,9 @@ export function Edit({
                     />
                   </label>
                 )}
-                {(type === "transaction" || type === "budget") && (
+                {(type === "transaction" ||
+                  type === "budget" ||
+                  type === "bill") && (
                   <label>
                     Category
                     <select required {...register("category")}>
@@ -189,6 +233,17 @@ export function Edit({
                     </select>
                   </label>
                 )}
+                {type === "transaction" &&
+                  suggestion &&
+                  suggestion !== selected && (
+                    <button
+                      type="button"
+                      onClick={() => setValue("category", suggestion)}
+                    >
+                      Use suggested category ·{" "}
+                      {d.categories.find((x) => x.id === suggestion)?.name}
+                    </button>
+                  )}
                 {type === "budget" ? (
                   <label>
                     Month
@@ -197,11 +252,19 @@ export function Edit({
                 ) : (
                   type !== "category" && (
                     <label>
-                      {type === "goal" ? "Target date" : "Date"}
+                      {type === "goal"
+                        ? "Target date"
+                        : type === "bill"
+                          ? "First due date"
+                          : "Date"}
                       <input
                         required
                         type="date"
-                        max={type === "goal" ? undefined : today()}
+                        max={
+                          type === "goal" || type === "bill"
+                            ? undefined
+                            : today()
+                        }
                         {...register("date")}
                       />
                     </label>

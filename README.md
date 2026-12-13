@@ -2,11 +2,21 @@
 
 A personal finance workspace built with React, TypeScript and an integer-based ledger. Explore income, expense patterns and savings without connecting a bank account.
 
+[Open the private app](https://finsight-443.resolutepumpkin8.chatgpt.site) · [Download source ZIP](https://codeload.github.com/abhilfc443/Project/zip/refs/heads/main)
+
 ## Product tour
 
 Choose **Explore demo** to load six months of labeled sample data in memory. Open **Transactions** to filter or import entries. Under **Budgets**, compare a category limit with last month. Add a savings goal and record a contribution. **Analytics** provides date filters, category totals, interactive cash-flow bars, a printable statement and explainable spending signals. Exit the demo to discard its changes.
 
 The hosted edition is private. It uses ChatGPT identity and an account-scoped R2 object with version checks. The alternate Express edition supports email registration, scrypt password hashing, a signed session cookie and MongoDB. These editions have independent storage and identities.
+
+### Planner
+
+Review possible recurring charges, add monthly bills, check due dates and mark expenses as recorded. FinSight never initiates payments. Adjust the spending slider to see how a change would affect three months of cash flow at the prior three months’ average income. The estimate needs recorded activity in each of those months.
+
+### Files
+
+Download a CSV template, preview imported rows and review potential duplicates before committing. Download a full JSON backup to keep goals, schedules, categories, budgets and notes together. Backups are unencrypted financial records. Keep them private and outside this repository. Restoring requires explicit confirmation and replaces the current workspace.
 
 ## Architecture
 

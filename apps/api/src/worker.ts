@@ -1,4 +1,4 @@
-import { empty, write } from "../../../packages/shared/index.js";
+import { empty, schema, write } from "../../../packages/shared/index.js";
 declare const assets: Record<string, [string, string]>;
 type File = { etag: string; json(): Promise<unknown> };
 interface Env {
@@ -45,7 +45,7 @@ export default {
     if (req.method === "GET") {
       const file = await env.BUCKET.get(key);
       return json({
-        data: file ? await file.json() : empty(),
+        data: file ? schema.parse(await file.json()) : empty(),
         version: file?.etag || "",
       });
     }

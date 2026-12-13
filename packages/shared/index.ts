@@ -15,12 +15,20 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const base = z.object({ id, name: z.string().trim().min(1).max(90) });
 const side = z.enum(["income", "expense"]);
 export const category = base.extend({ side });
+export const bill = base.extend({
+  amount,
+  category: id,
+  start: z.iso.date(),
+  paused: z.boolean(),
+});
+export type Bill = z.infer<typeof bill>;
 export const transaction = base.extend({
   date: z.iso.date(),
   category: id,
   amount,
   kind: z.enum(["income", "expense", "refund", "reversal"]),
   note: z.string().max(350),
+  billId: id.optional(),
 });
 export const budget = z.object({
   id,
@@ -43,6 +51,7 @@ export const schema = z
     entries: z.array(transaction).max(5000),
     budgets: z.array(budget).max(1000),
     goals: z.array(goal).max(100),
+    bills: z.array(bill).max(250).default([]),
   })
   .superRefine((d, ctx) => {
     const error = (message: string) =>
@@ -50,9 +59,13 @@ export const schema = z
     const unique = (keys: string[]) => new Set(keys).size === keys.length;
     if (
       !unique(
-        [...d.categories, ...d.entries, ...d.budgets, ...d.goals].map(
-          (x) => x.id,
-        ),
+        [
+          ...d.categories,
+          ...d.entries,
+          ...d.budgets,
+          ...d.goals,
+          ...d.bills,
+        ].map((x) => x.id),
       )
     )
       error("Duplicate record identifier.");
@@ -66,6 +79,24 @@ export const schema = z
       d.budgets.some((b) => cats.get(b.category) !== "expense")
     )
       error("Keep categories referenced by transactions and budgets.");
+    if (d.bills.some((b) => cats.get(b.category) !== "expense"))
+      error("A tracked bill still uses this category.");
+    if (
+      !unique(
+        d.bills.map((b) =>
+          JSON.stringify([b.name.toLowerCase().trim(), b.category, b.amount]),
+        ),
+      )
+    )
+      error("An identical monthly bill is already tracked.");
+    const linked = d.entries.filter((e) => e.billId);
+    if (
+      linked.some(
+        (e) => e.kind !== "expense" || !d.bills.some((b) => b.id === e.billId),
+      ) ||
+      !unique(linked.map((e) => e.billId + ":" + e.date.slice(0, 7)))
+    )
+      error("Only one expense per tracked bill per month is allowed.");
     if (d.goals.some((g) => sum(g.contributions) > g.amount))
       error("Contributions cannot exceed the goal target.");
   });
@@ -102,6 +133,7 @@ export function empty(name = "My workspace"): Ledger {
     entries: [],
     budgets: [],
     goals: [],
+    bills: [],
   };
 }
 export function shift(month: string, n: number) {
@@ -185,6 +217,7 @@ export function insights(d: Ledger, m: string, money: (n: number) => string) {
           p.some(
             (t) =>
               t.kind === "expense" &&
+              t.category === e.category &&
               t.name.toLowerCase() === label &&
               Math.abs(t.amount - e.amount) <= e.amount * 0.1,
           ),

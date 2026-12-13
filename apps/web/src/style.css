@@ -1078,3 +1078,106 @@ hr {
     color: var(--mute);
   }
 }
+.billrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.5fr);
+  align-items: center;
+  gap: 15px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.billrow > .tools,
+.billrow > button {
+  justify-self: end;
+}
+.billrow > .tools {
+  justify-content: flex-end;
+}
+.outlook {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 20px 0;
+}
+.outlook div {
+  background: var(--paper);
+  padding: 18px;
+  border-radius: 14px;
+  min-width: 0;
+}
+.outlook div:last-child {
+  background: #edffcf;
+}
+.outlook h3 {
+  font-size: 21px;
+  margin-top: 7px;
+}
+.forecast input {
+  padding: 0;
+  accent-color: var(--green);
+  width: 100%;
+  margin: 8px 0;
+}
+.review {
+  margin: 18px 0;
+  background: var(--paper);
+}
+.review .scroll {
+  max-height: 320px;
+  margin: 14px 0;
+}
+label.checkline {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  margin: 16px 0;
+  cursor: pointer;
+}
+.checkline input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+.csv {
+  margin: 16px 0;
+}
+@media (max-width: 830px) {
+  .outlook,
+  .billrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .billrow > .tools,
+  .billrow > button {
+    grid-column: 1/-1;
+    justify-self: start;
+    justify-content: flex-start;
+  }
+  .outlook div {
+    padding: 12px;
+  }
+  .outlook h3 {
+    font-size: 18px;
+  }
+  .billrow > strong {
+    text-align: right;
+  }
+}
+.funds {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  background: #ebf5ec;
+  padding: 16px 22px;
+}
+.funds > a,
+.funds > div:first-child {
+  flex: none;
+}
+@media (max-width: 650px) {
+  .funds {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+}
