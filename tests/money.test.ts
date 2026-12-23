@@ -111,3 +111,16 @@ test("reject duplicate budgets and invalid dates", () => {
     schema.parse({ ...d, entries: [{ ...d.entries[0], date: "2025-02-29" }] }),
   );
 });
+
+test("equal net spending accounts for refunds and reports no change", () => {
+  const ledger = empty();
+  const rent = d.entries[0];
+  ledger.entries = [
+    { ...rent, amount: 1000 },
+    { ...rent, id: "march", date: "2024-03-01", amount: 1200 },
+    { ...rent, id: "refund", date: "2024-03-02", kind: "refund", amount: 200 },
+  ];
+  assert.ok(insights(ledger, "2024-03", String).includes(
+    "Net spending was unchanged from last month.",
+  ));
+});
