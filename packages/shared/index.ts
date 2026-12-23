@@ -190,7 +190,9 @@ export function insights(d: Ledger, m: string, money: (n: number) => string) {
       ? "Income exceeded or matched expenses by " + money(a.net) + "."
       : "Expenses exceeded income by " + money(-a.net) + ".",
   ];
-  if (prev.length)
+  if (prev.length && a.expense === b.expense)
+    notes.push("Net spending was unchanged from last month.");
+  else if (prev.length)
     notes.push(
       "Net spending was " +
         money(Math.abs(a.expense - b.expense)) +
