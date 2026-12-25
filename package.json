@@ -10,7 +10,7 @@
     "build": "vite build apps/web && tsc -p tsconfig.api.json && node build.mjs",
     "check": "tsc --noEmit",
     "lint": "eslint apps/*/src packages tests",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "dev": "vite apps/web",
     "api": "tsx apps/api/src/index.ts",
     "test:flows": "node tests/flows.mjs",
