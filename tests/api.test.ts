@@ -69,6 +69,13 @@ test("registration, cookie authentication, validation, isolation and stale write
     .send(user)
     .expect(200);
   assert.equal((await a.get(url)).body.data.name, "First");
+
+  // A corrupt persisted credential must be indistinguishable from a bad login.
+  users.get(user.email)!.hash = "malformed";
+  await a
+    .post(auth + "login")
+    .send(user)
+    .expect(401, { error: "Incorrect email or password." });
 });
 test("reject cross-origin and unauthenticated writes at the API boundary", async () => {
   const store = {
